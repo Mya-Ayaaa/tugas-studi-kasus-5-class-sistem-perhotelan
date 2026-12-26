@@ -1,0 +1,184 @@
+#include <iostream>
+#include <string>
+#include <vector>
+
+// === 1. CLASS ORANG (BASE CLASS / KELAS INDUK) ===
+class Orang {
+protected:
+    std::string nama;
+    std::string noHP;
+
+public:
+    Orang(std::string nama, std::string noHP)
+        : nama(nama), noHP(noHP) {}
+
+    virtual void tampilkanInfo() const {
+        std::cout << "Nama  : " << this->nama << "\n";
+        std::cout << "No HP : " << this->noHP << "\n";
+    }
+
+    std::string getNama() const { return this->nama; }
+};
+
+// === 2. CLASS TAMU (DERIVED CLASS / TURUNAN DARI ORANG) ===
+class Tamu : public Orang {
+private:
+    std::string nik;
+    std::string email;
+
+public:
+    Tamu(std::string nama, std::string noHP, std::string nik, std::string email)
+        : Orang(nama, noHP), nik(nik), email(email) {}
+
+    // Overriding method dari class Orang
+    void tampilkanInfo() const override {
+        Orang::tampilkanInfo();
+        std::cout << "NIK   : " << this->nik << "\n";
+        std::cout << "Email : " << this->email << "\n";
+    }
+};
+
+// === 3. CLASS KAMAR ===
+class Kamar {
+private:
+    std::string nomorKamar;
+    std::string tipe; // Standard, Deluxe, Suite
+    double hargaPerMalam;
+    bool tersedia;
+
+public:
+    Kamar(std::string nomorKamar, std::string tipe, double hargaPerMalam)
+        : nomorKamar(nomorKamar), tipe(tipe),
+          hargaPerMalam(hargaPerMalam), tersedia(true) {}
+
+    std::string getNomorKamar() const { return this->nomorKamar; }
+    std::string getTipe() const { return this->tipe; }
+    double getHarga() const { return this->hargaPerMalam; }
+    bool isTersedia() const { return this->tersedia; }
+    void setTersedia(bool status) { this->tersedia = status; }
+
+    void tampilkanInfo() const {
+        std::cout << "Kamar " << this->nomorKamar << " (" << this->tipe
+                  << ") - Rp" << this->hargaPerMalam << "/malam - "
+                  << (this->tersedia ? "Tersedia" : "Terisi") << "\n";
+    }
+};
+
+// === 4. CLASS RESERVASI (MENGHUBUNGKAN TAMU & KAMAR) ===
+class Reservasi {
+private:
+    Tamu* tamu;   // Relasi ke Objek Tamu
+    Kamar* kamar; // Relasi ke Objek Kamar
+    std::string tanggalCheckIn;
+    int lamaMenginap; // dalam malam
+    double totalBayar;
+
+public:
+    Reservasi(Tamu& tamu, Kamar& kamar, std::string tanggalCheckIn, int lamaMenginap)
+        : tamu(&tamu), kamar(&kamar), tanggalCheckIn(tanggalCheckIn),
+          lamaMenginap(lamaMenginap) {
+        this->totalBayar = kamar.getHarga() * lamaMenginap;
+    }
+
+    void prosesReservasi() {
+        if (!this->kamar->isTersedia()) {
+            std::cout << "[GAGAL] Kamar " << this->kamar->getNomorKamar()
+                      << " sudah terisi.\n";
+            return;
+        }
+        this->kamar->setTersedia(false);
+        std::cout << "[SUKSES] " << this->tamu->getNama()
+                  << " berhasil reservasi Kamar " << this->kamar->getNomorKamar()
+                  << " (" << this->kamar->getTipe() << ") selama "
+                  << this->lamaMenginap << " malam. Total: Rp"
+                  << this->totalBayar << ".\n";
+    }
+
+    void tampilkanDetailReservasi() const {
+        std::cout << "--- Detail Reservasi ---\n";
+        std::cout << "Tamu          : " << this->tamu->getNama() << "\n";
+        std::cout << "Kamar         : " << this->kamar->getNomorKamar()
+                  << " (" << this->kamar->getTipe() << ")\n";
+        std::cout << "Check-In      : " << this->tanggalCheckIn << "\n";
+        std::cout << "Lama Menginap : " << this->lamaMenginap << " malam\n";
+        std::cout << "Total Bayar   : Rp" << this->totalBayar << "\n";
+        std::cout << "------------------------\n";
+    }
+};
+
+// === 5. CLASS SISTEM HOTEL (PENGELOLA / MANAGER SYSTEM) ===
+class SistemHotel {
+private:
+    std::vector<Tamu*> daftarTamu;
+    std::vector<Kamar*> daftarKamar;
+
+public:
+    void tambahTamu(Tamu& tamu) {
+        this->daftarTamu.push_back(&tamu);
+    }
+
+    void tambahKamar(Kamar& kamar) {
+        this->daftarKamar.push_back(&kamar);
+    }
+
+    void tampilkanSemuaData() const {
+        std::cout << "==================================================\n";
+        std::cout << "           LAPORAN DATA SISTEM PERHOTELAN         \n";
+        std::cout << "==================================================\n";
+
+        std::cout << "--- DAFTAR TAMU ---\n";
+        for (size_t i = 0; i < this->daftarTamu.size(); ++i) {
+            std::cout << "Tamu ke-" << (i + 1) << ":\n";
+            this->daftarTamu[i]->tampilkanInfo();
+            std::cout << "--------------------------------------------------\n";
+        }
+
+        std::cout << "--- DAFTAR KAMAR ---\n";
+        for (size_t i = 0; i < this->daftarKamar.size(); ++i) {
+            this->daftarKamar[i]->tampilkanInfo();
+        }
+        std::cout << "--------------------------------------------------\n";
+    }
+};
+
+// === PROGRAM UTAMA (MAIN) ===
+int main() {
+    std::cout << "==================================================\n";
+    std::cout << "      SIMULATOR SISTEM PERHOTELAN (OOP C++)       \n";
+    std::cout << "==================================================\n\n";
+
+    // 1. Inisialisasi Objek Kamar
+    Kamar kamar1("101", "Standard", 300000);
+    Kamar kamar2("201", "Deluxe", 600000);
+    Kamar kamar3("301", "Suite", 1200000);
+
+    // 2. Inisialisasi Objek Tamu (Mewarisi sifat dari Class Orang)
+    Tamu tamu1("Vi", "081234567890", "520301xxxxxxxxxx", "vi@email.com");
+    Tamu tamu2("Rizky Ramadhan", "081234567891", "520302xxxxxxxxxx", "rizky@email.com");
+
+    // 3. Inisialisasi Sistem Hotel & Daftarkan Objek
+    SistemHotel sistem;
+    sistem.tambahTamu(tamu1);
+    sistem.tambahTamu(tamu2);
+    sistem.tambahKamar(kamar1);
+    sistem.tambahKamar(kamar2);
+    sistem.tambahKamar(kamar3);
+
+    // 4. Proses Reservasi Menggunakan Kelas Reservasi (Relasi Objek)
+    std::cout << "--- PROSES RESERVASI ---\n";
+    Reservasi reservasi1(tamu1, kamar2, "22-12-2026", 2);
+    Reservasi reservasi2(tamu2, kamar2, "22-12-2026", 1);
+
+    reservasi1.tampilkanDetailReservasi();
+    reservasi1.prosesReservasi(); // Sukses: 2 x Rp600.000 = Rp1.200.000
+    std::cout << "\n";
+
+    reservasi2.tampilkanDetailReservasi();
+    reservasi2.prosesReservasi(); // Gagal: Kamar 201 sudah terisi tamu1
+    std::cout << "\n";
+
+    // 5. Tampilkan Seluruh Rekapitulasi Data Melalui Sistem Hotel
+    sistem.tampilkanSemuaData();
+
+    return 0;
+}
